@@ -786,3 +786,25 @@ from Gibbs import mu_step, kappatheta_kappa_step
             # AR_V_max = draws.V_accepts[:,:,g_V-1].mean(axis=(0)).max()
 
  #,\tmin(V)={100*AR_V_min:.1f}%,\tmax(V)={100*AR_V_max:.1f}%]')
+
+
+#  _, _, _, dY_sim_SMM_alldata = full_trunc_euler(
+#     mu_SMM_alldata, kappa_SMM_alldata, theta_SMM_alldata, sigma_sq_V_SMM_alldata, rho_SMM_alldata,
+#     Delta, N=N, T=T)
+
+# _, _, _, dY_sim_SMM_noextremes = full_trunc_euler(
+#     mu_SMM_noextremes, kappa_SMM_noextremes, theta_SMM_noextremes, sigma_sq_V_SMM_noextremes, rho_SMM_noextremes,
+#     Delta, N=N, T=T)
+
+
+
+# seed = 42
+# np.random.seed(seed)
+# N_draws = len(draws.mu.flatten())
+# draws_indices = np.random.choice(np.arange(N_draws, dtype=np.int32), size=(N,))
+
+# mu_drawn = draws.mu.flatten()[None, draws_indices]
+# kappa_drawn = draws.kappa.flatten()[None, draws_indices]
+# theta_drawn = draws.kappatheta.flatten()[None, draws_indices] / draws.kappa.flatten()[None, draws_indices]
+# sigma_sq_V_drawn = draws.sigma_sq_V.flatten()[None, draws_indices]
+# rho_drawn = draws.rho.flatten()[None, draws_indices]

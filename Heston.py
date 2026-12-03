@@ -63,6 +63,135 @@ def full_trunc_euler(mu, kappa, theta, sigma_sq_V, rho, Delta, N=1, T=1, burnin=
 
     return S[burnin:], V[burnin:], Y[burnin:], dY[burnin:]
 
+#################################
+# GENERALIZED METHOD OF MOMENTS #
+#################################
+
+def crit_GMM(x, M_data, Lc, Delta):
+
+    # unpack par
+    mu = x[0]
+    kappa = x[1]
+    theta = x[2]
+    sigma_sq_V = x[3]
+    rho = x[4]
+
+    M_model = np.array([mu*Delta,
+                        theta*Delta,
+                        (3*sigma_sq_V)/(kappa*(2-kappa*Delta)*theta),
+                        rho*np.sqrt(sigma_sq_V)*theta*Delta**2,
+                        (Delta**2*(1-kappa*Delta)*sigma_sq_V*theta)/(kappa*(2-kappa*Delta))
+                        ])
+
+    gs = (M_data-M_model)[:,None] # (1+K_y+L+K_rv,K_yrv,1)
+
+    # compute objective for least squares minimization
+    obj = (Lc.T @ gs).ravel()
+
+    return obj
+
+def GMM(dY, M_data, W_init, seed, N_multi, bounds, lb, ub, Delta):
+
+
+    # draw multistart guesses, (N_multi, 5)
+    np.random.seed(seed)
+    lens_roll = [10]*N_multi # not used
+    V_bounds = [0, 0] # not used
+    Theta_multi = draw_init_Theta_and_V(dY, bounds, lens_roll, V_bounds, N_multi, Delta, plot_Vrolls=False, for_SMM=True)
+
+    # define objective for multistart
+    Lc_init = np.linalg.cholesky(W_init)
+    f = lambda x: crit_GMM(x, M_data, Lc_init, Delta)
+
+    # multi start
+    par_list = []
+    obj_list = []
+    res_list = []
+    for i_multi in range(N_multi):
+
+        # unpack guess
+        x0_i = Theta_multi[i_multi]
+
+        print(f'{50*'--'}')
+        print(f'Starting Multistart i = {i_multi} with guess:')
+        print_x(x0_i)
+    
+        # minimize        
+        res = least_squares(f, x0_i, bounds=(lb,ub), method='trf', diff_step=1e-2, x_scale=[0.05, 0.03, 1.0, 0.05, 0.5])
+
+        # unpack result and save
+        print(f'Ended after {res.nfev} iterations with status = {res.success}\nTheta:')
+        print_x(res.x, cost=res.cost)
+        print(f'{50*'--'}')
+        par_list.append(res.x)
+        obj_list.append(2*res.cost)
+        res_list.append(res)
+
+    # find minimizer
+    Theta_hat = par_list[np.array(obj_list).argmin()]
+    res = res_list[np.array(obj_list).argmin()]
+
+    # # compute variance-covariance
+    # Jac = res.jac # (#moments, 5)
+    # cov = (1/(T-1))*(1+(T-1)/((T_SMM-1)*N))*np.linalg.inv(Jac.T @ Jac)
+    # se = np.sqrt(np.diag(cov))
+
+    # save
+    SMM_ns = SimpleNamespace()
+    SMM_ns.par_list = par_list
+    SMM_ns.obj_list = obj_list
+    SMM_ns.res_list = res_list
+    SMM_ns.Theta_hat = Theta_hat
+    # SMM_ns.cov_hat = cov
+    # SMM_ns.se_hat = se
+
+    return SMM_ns
+
+def newey_west(G, lags):
+    
+    TminusLmax = G.shape[0]
+    n_moments = G.shape[1]
+
+    # allocate
+    S = np.zeros((n_moments, n_moments))
+
+    for k in range(-lags, lags+1):
+
+        if k >= 0:
+            g_t = G[:TminusLmax-k] # (TminusLmax-k, #moments)
+            g_t_plusk = G[k:] # (TminusLmax-k, #moments)
+
+        else: # k is negative, k<0
+            g_t = G[-k:] # drop first k obs, (TminusLmax+k, #moments)
+            g_t_plusk = G[:TminusLmax+k] # drop last k objs, (TminusLmax+k, #moments)
+
+        S += bartlett_weight(k, lags) * (g_t.T @ g_t_plusk / TminusLmax)
+
+    return S
+
+def update_W(x, mu, kappa, theta, sigma_sq_V, rho, Delta, T, N, burnin, K_y, L, K_rv, K_yrv, seed):
+
+    # compute daily moment contributions
+    G_daily, Lmax = daily_moment_cont(x, K_y, L, K_rv, K_yrv) # shape (T-Lmax, K_y+L+K_rv+K_yrv+1)
+
+    # # compute model implied moments
+    # np.random.seed(seed)
+    # _, _, _, dY_Theta = full_trunc_euler(mu, kappa, theta, sigma_sq_V, rho, Delta, N=N, T=T, burnin=burnin, do_print=False)
+    # M_Theta = moment_vec(dY_Theta, K_y, L, K_rv, K_yrv) # (K_y+L+K_rv+K_yrv+1)
+
+    # compute deviation of daily contrubutions from model implied moments
+    G_dev = G_daily - G_daily.mean(axis=0) #M_Theta
+
+    # compute Newey-West matrix
+    W_inv = newey_west(G_dev, Lmax)
+    W = np.linalg.inv(W_inv)
+
+    # be sure to make W symmetric before Cholesky
+    W = (W + W.T)/2
+
+    return W
+
+
 #####################################
 # SIMULATED METHOD OF MOMENTS (SMM) #
 #####################################

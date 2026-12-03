@@ -240,6 +240,6 @@ def cyclical_MH(priors, init_guess_Theta, init_guess_V, Y, draws, G, Delta, prin
 def save_fn(ns, filename):
     np.savez(filename + '.npz', **ns.__dict__)
 
-def load_fn(filename):
-    with np.load(filename + '.npz') as f:
+def load_fn(filename, allow_pickle=False):
+    with np.load(filename + '.npz', allow_pickle=allow_pickle) as f:
         return SimpleNamespace(**{k: f[k] for k in f.files})
