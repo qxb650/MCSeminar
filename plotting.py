@@ -154,7 +154,12 @@ def plot_Vts(draws, periods, burnin=0):
 
 #     if filename is not None: f.savefig(f'plots/{filename}', bbox_inches='tight')
 
-def plot_VYconv(draws, Rhat, ESS, index, burnin=0, marked_intervals=None, vlines=None, ylim=None, filename=None):
+def plot_VYconv(draws, Rhat, ESS, index, burnin=0, marked_intervals=None, vlines=None, filename=None):
+
+    title_font_size = 17
+    y_axis_font_size = 15
+    x_axis_font_size = 15
+    text_font_size = 11
 
     V = draws.V[:,:, burnin:]
     lo, hi = np.nanpercentile(V, [2.5, 97.5], axis=(0,2))
@@ -163,32 +168,31 @@ def plot_VYconv(draws, Rhat, ESS, index, burnin=0, marked_intervals=None, vlines
 
     # Variance time series
     ax[0].plot(index, np.mean(V, axis=(0,2)), label=r'$\mathbb{E}[V_t \vert Y]$')
-    ax[0].fill_between(index, lo, hi, alpha=0.3, label='95 pct. CI')
-    ax[0].set_ylim(ylim)
-    ax[0].set_ylabel('$V_t$', fontsize=10, rotation=0)
-    ax[0].set_title('Estimated Time Series of Variance')
-    ax[0].legend(loc='upper right', fontsize=10, ncols=2)
+    ax[0].fill_between(index, lo, hi, alpha=0.5, label='95 pct. CI')
+    ax[0].set_ylabel('$V_t$', fontsize=y_axis_font_size, rotation=0, labelpad=15)
+    ax[0].set_title('Estimated Time Series of Variance', fontsize=title_font_size)
+    ax[0].legend(loc='upper right', ncols=2)
 
     # Rhat and ESS series
     ESS_color = 'brown'
-    l1,  = ax[1].plot(index, ESS, label=r'$n_{eff}$ (left axis)', color=ESS_color)
-    ax[1].set_ylabel(r'Effective Sample Size: $n_{eff}$', color=ESS_color)
+    l1,  = ax[1].plot(index, ESS, label=r'$n_{eff}$ (l. axis)', color=ESS_color)
+    ax[1].set_ylabel(r'$n_{eff}$', color=ESS_color, fontsize=y_axis_font_size, rotation=0, labelpad=15)
     ax[1].tick_params(axis="y", labelcolor=ESS_color)
     ax[1].set_yscale('log')
-    ax[1].set_ylim([1e2-1, 1e4])
+    ax[1].set_ylim([1e2-1, 1e5])
 
     Rhat_color = 'grey'
     ax1_twin = ax[1].twinx()
-    l2, = ax1_twin.plot(index, Rhat, label=r'$\hat{R}$ (right axis)', color=Rhat_color)
-    ax1_twin.set_ylim([0.99,1.12])
-    ax1_twin.set_ylabel(r'Potential Scale Reduction: $\hat{R}$', color=Rhat_color)
+    l2, = ax1_twin.plot(index, Rhat, label=r'$\hat{R}$ (r. axis)', color=Rhat_color)
+    ax1_twin.set_ylim([0.995,1.03])
+    ax1_twin.set_ylabel(r'$\hat{R}$', color=Rhat_color, fontsize=y_axis_font_size, rotation=0, labelpad=15)
     ax1_twin.tick_params(axis="y", labelcolor=Rhat_color)
 
-    ax[1].set_title('Convergence Metrics for Estimated Variance Time Series')
+    ax[1].set_title('Convergence Metrics for Estimated Time Series of Variance', fontsize=title_font_size)
     ax[1].legend(handles=[l1,l2], ncols=2)
 
     for ax_ in ax:
-        plt.setp(ax_.get_xticklabels(), rotation=45, ha='right', fontsize=10)
+        plt.setp(ax_.get_xticklabels(), rotation=45, ha='right', fontsize=x_axis_font_size)
         ax_.set_xlim([pd.Timedelta(days=-30) + index[0], pd.Timedelta(days=30) +  index[-1]])
         ax_.grid(alpha=0.5)
 
@@ -206,7 +210,7 @@ def plot_VYconv(draws, Rhat, ESS, index, burnin=0, marked_intervals=None, vlines
                     x, fy, text,
                     transform=ax_.get_xaxis_transform(),
                     ha="center", va="center",
-                    fontsize=9, color=color,
+                    fontsize=text_font_size, color=color,
                     clip_on=True,
                 )
         
@@ -216,7 +220,7 @@ def plot_VYconv(draws, Rhat, ESS, index, burnin=0, marked_intervals=None, vlines
                 date = pd.Timestamp(date)
                 datep = date + pd.Timedelta(days=1) 
 
-                ax_.vlines(date, -20000, 20000, color=color, ls='--', alpha=0.5, linewidth=2.5)
+                ax_.vlines(date, -20000, 200000, color=color, ls='--', alpha=0.5, linewidth=2.5)
                 
                 fx, fy = place
                 x = date + fx * (datep - date)
@@ -225,10 +229,11 @@ def plot_VYconv(draws, Rhat, ESS, index, burnin=0, marked_intervals=None, vlines
                     x, fy, text,
                     transform=ax_.get_xaxis_transform(),
                     ha="center", va="center",
-                    fontsize=9, color=color,
+                    fontsize=text_font_size, color=color,
                     clip_on=True,
                 )
 
+    ax[0].set_ylim([-1,15])
     f.tight_layout()
 
     if filename is not None: f.savefig(f'plots/{filename}', bbox_inches='tight')

@@ -79,7 +79,7 @@ def convergence_V(draws):
 
     return Rhat, ESS
 
-def print_conv_table(draws, burnin=0):
+def print_conv_table(draws, burnin=0, transform=False):
 
     names = [k for k in draws.__dict__.keys() if ('_accepts' not in k) and (k != 'V') and ('_burnin' not in k)]
     w = max(len('Parameter'), max(len(k) for k in names))
@@ -96,6 +96,12 @@ def print_conv_table(draws, burnin=0):
             draws_k = draws.kappatheta[...,burnin:] / draws.kappa[...,burnin:]
         else:
             draws_k = getattr(draws, k)[...,burnin:]
+
+        # make log-transformation of sigma_sq_V and V, and logit transformation of rho
+        if transform and k in ['sigma_sq_V', 'V']:
+            draws_k = np.log(draws_k)
+        elif transform and k == 'rho':
+            draws_k = np.log(draws_k / (1 - draws_k))
 
         Rhat, n_eff, var, B, W = Rhat_ess(draws_k)
         lo, hi = np.percentile(draws_k, [2.5, 97.5])
