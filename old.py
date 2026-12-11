@@ -808,3 +808,202 @@ from Gibbs import mu_step, kappatheta_kappa_step
 # theta_drawn = draws.kappatheta.flatten()[None, draws_indices] / draws.kappa.flatten()[None, draws_indices]
 # sigma_sq_V_drawn = draws.sigma_sq_V.flatten()[None, draws_indices]
 # rho_drawn = draws.rho.flatten()[None, draws_indices]
+
+# N_multi = 20
+# iter = 20
+# W_tol = 1e-8
+
+# # bounds for optimization
+# lb = [0, 0, 0.1, 0.005, -0.99]
+# ub = [0.2, 1, 2.5, 0.15, 0.99]
+# lens_roll = N_multi*[10]
+
+# # bounds for drawing initial guesses
+# bounds = {
+#     'mu_l' : 0.02, 'mu_h' : 0.07,
+#     'kappa_l' : 0.01, 'kappa_h' : 0.1,
+#     'theta_l' : 0.5, 'theta_h' : 2,
+#     'sigma_sq_V_l' : 0.01, 'sigma_sq_V_h' : 0.06,
+#     'rho_l' : -0.8, 'rho_h' : -0.2
+# }
+
+# M_data = compute_empirical_GMM_moments(dY_MC)
+# W_init = np.identity(len(M_data))/M_data**2
+# iter_W = 10
+# W_tol = 1e-8
+
+# if do_solve:
+#     GMM_ns = GMM(dY_MC, W_init, iter_W, W_tol, seed, N_multi, bounds, lb, ub, Delta)
+#     save_arr = np.concat([GMM_ns.Theta_hat[None,:], GMM_ns.se_hat[None,:]])
+#     np.save('saved/GMM_MCstudy', save_arr)
+# else:
+#     GMM_ns = SimpleNamespace()
+#     GMM_ns.Theta_hat = np.load('saved/GMM_MCstudy.npy')[0]
+#     GMM_ns.se_hat = np.load('saved/GMM_MCstudy.npy')[1]
+
+# f = plt.figure(figsize=(25, 18))
+# gs = f.add_gridspec(4, 6, height_ratios=[1, 1, 0.4, 1])
+
+# ax = [
+#     f.add_subplot(gs[0, 0:2]),   # mu
+#     f.add_subplot(gs[0, 2:4]),   # kappa
+#     f.add_subplot(gs[0, 4:6]),   # theta
+#     f.add_subplot(gs[1, 1:3]),   # sigma_V^2 (centreret)
+#     f.add_subplot(gs[1, 3:5]),   # rho       (centreret)
+# ]
+# ax_leg = f.add_subplot(gs[2, :])
+# ax_v = f.add_subplot(gs[3, :])
+# ax_leg.axis('off')
+
+# x = np.linspace(-1.5, 3, 1000)
+
+# ax[0].hist(draws.mu.flatten(), bins=100, density=True, alpha=0.9, label='Posterior Distribution (Bayesian)')
+# ax[0].plot(x, norm.pdf(x, loc=SMM_alldata.Theta_hat[0], scale=SMM_alldata.se_hat[0]), lw=3, label='Asymptotic Distribution (Frequentist)')
+# ax[0].set_xlim([-0.02, 0.11])
+# ax[0].vlines(mu_true, 0, 40, ls='--', color='red', lw=3, label='True Value')
+# ax[0].vlines(SMM_alldata.Theta_hat[0], 0, 40, ls='--', color='orange', lw=3, label='SMM Estimate')
+# ax[0].vlines(draws.mu.flatten().mean(), 0, 40, ls='--', color='blue', lw=3, label='Posterior Mean')
+# ax[0].set_ylim([0, 35])
+
+# ax[1].hist(draws.kappa.flatten(), bins=100, density=True, alpha=0.9)
+# ax[1].plot(x, norm.pdf(x, loc=SMM_alldata.Theta_hat[1], scale=SMM_alldata.se_hat[1]), lw=3)
+# ax[1].set_xlim([0, 0.06])
+# ax[1].vlines(kappa_true, 0, 110, ls='--', color='red', lw=3)
+# ax[1].vlines(SMM_alldata.Theta_hat[1], 0, 110, ls='--', color='orange', lw=3)
+# ax[1].vlines(draws.kappa.flatten().mean(), 0, 110, ls='--', color='blue', lw=3)
+# ax[1].set_ylim([0, 100])
+
+# theta_draws = draws.kappatheta.flatten() / draws.kappa.flatten()
+# ax[2].hist(theta_draws, bins=100, density=True, alpha=0.9)
+# ax[2].plot(x, norm.pdf(x, loc=SMM_alldata.Theta_hat[2], scale=SMM_alldata.se_hat[2]), lw=3)
+# ax[2].set_xlim([0.6, 1.3])
+# ax[2].vlines(theta_true, 0, 12, ls='--', color='red', lw=3)
+# ax[2].vlines(SMM_alldata.Theta_hat[2], 0, 12, ls='--', color='orange', lw=3)
+# ax[2].vlines(theta_draws.mean(), 0, 12, ls='--', color='blue', lw=3)
+# ax[2].set_ylim([0, 10])
+
+# ax[3].hist(draws.sigma_sq_V.flatten(), bins=100, density=True, alpha=0.9)
+# ax[3].plot(x, norm.pdf(x, loc=SMM_alldata.Theta_hat[3], scale=SMM_alldata.se_hat[3]), lw=3)
+# ax[3].set_xlim([0, 0.06])
+# ax[3].vlines(sigma_sq_V_true, 0, 120, ls='--', color='red', lw=3)
+# ax[3].vlines(SMM_alldata.Theta_hat[3], 0, 120, ls='--', color='orange', lw=3)
+# ax[3].vlines(draws.sigma_sq_V.flatten().mean(), 0, 120, ls='--', color='blue', lw=3)
+# ax[3].set_ylim([0, 100])
+
+# ax[4].hist(draws.rho.flatten(), bins=100, density=True, alpha=0.9)
+# ax[4].plot(x, norm.pdf(x, loc=SMM_alldata.Theta_hat[4], scale=SMM_alldata.se_hat[4]), lw=3)
+# ax[4].set_xlim([-1, 0])
+# ax[4].vlines(rho_true, 0, 120, ls='--', color='red', lw=3)
+# ax[4].vlines(SMM_alldata.Theta_hat[4], 0, 120, ls='--', color='orange', lw=3)
+# ax[4].vlines(draws.rho.flatten().mean(), 0, 120, ls='--', color='blue', lw=3)
+# ax[4].set_ylim([0, 10])
+
+# t_start = 0
+# t_end = 500
+
+# V_est = draws.V.mean(axis=(0, 2))[t_start:t_end]
+# lo, hi = np.percentile(draws.V[:, t_start:t_end, :], [2.5, 97.5], axis=(0, 2))
+
+# ax_v.plot(V_est, color='blue', ls='--', lw=3, label='Posterior Mean')
+# ax_v.fill_between(np.arange(T)[:t_end - t_start], lo, hi, alpha=0.3, label='95 pct. CI')
+# ax_v.plot(V_MC[t_start:t_end], ls='--', color='red', lw=3, label='True Value')
+
+# titles = [r'$\mu$', r'$\kappa$', r'$\theta$', r'$\sigma_V^2$', r'$\rho$']
+
+# tick_fs = 20
+# title_fs = 24
+
+# ax_v.set_ylabel('$V_t$', rotation=0, fontsize=tick_fs, labelpad=20)
+# ax_v.set_xlabel('Periods', fontsize=tick_fs)
+# ax_v.set_title('Estimated vs. True Variance for First 500 Periods', fontsize=title_fs)
+
+# for i, a in enumerate(ax):
+#     a.tick_params(axis='both', labelsize=tick_fs)
+#     a.set_title(titles[i], fontsize=tick_fs)
+#     a.set_ylabel('Density', fontsize=tick_fs)
+#     a.grid(alpha=0.5)
+
+# ax_v.tick_params(axis='both', labelsize=tick_fs)
+# ax_v.grid(alpha=0.5)
+# ax_v.set_xlim([-10, 510])
+
+# for s in ax_v.spines.values():
+#     s.set_visible(True)
+#     s.set_edgecolor('black')
+#     s.set_linewidth(1.5)
+
+# hv, lv = ax_v.get_legend_handles_labels()
+# f.legend(hv, lv, fontsize=18, ncols=3, bbox_to_anchor=(0.51, -0.07), loc='lower center')
+
+# f.tight_layout(rect=[0, 0, 1, 0.95])
+
+# # Legend for the parameter plots: placed below the 2nd row (ax[3])
+# h0, l0 = ax[0].get_legend_handles_labels()
+# y_leg = ax[3].get_position().y0 - 0.055
+# f.legend(h0, l0, fontsize=18, ncols=5, loc='upper center', bbox_to_anchor=(0.5, y_leg))
+
+# # Title above the parameter plots: spans from left edge of ax[0] to right edge of ax[2]
+# x0 = ax[0].get_position().x0
+# x1 = ax[2].get_position().x1
+# y1 = ax[2].get_position().y1
+# f.text((x0 + x1) / 2, y1 + 0.035, 'Posterior and Asymptotic Parameter Distributions',
+#        ha='center', va='bottom', fontsize=title_fs)
+
+# f.savefig('plots/SMMvsMCMC', bbox_inches='tight')
+
+# f, ax = plt.subplots(1,5, figsize=(25,5))
+
+# x = np.linspace(-1.5, 3, 1000)
+
+# ax[0].hist(draws.mu.flatten(), bins=100, density=True, alpha=0.9, label='Posterior Distribution (Bayesian)')
+# ax[0].plot(x, norm.pdf(x, loc=SMM_ns.Theta_hat[0], scale=SMM_ns.se_hat[0]), lw=3, label='Asymptotic Distribution (Frequentist)')
+# ax[0].set_xlim([-0.02, 0.11])
+# ax[0].vlines(mu_true, 0, 40, ls='--', color='red', lw=3, label='True Value')
+# ax[0].vlines(SMM_ns.Theta_hat[0], 0, 40, ls='--', color='orange', lw=3, label='SMM Estimate')
+# ax[0].vlines(draws.mu.flatten().mean(), 0, 40, ls='--', color='blue', lw=3, label='Posterior Mean')
+# ax[0].set_ylim([0,35])
+
+# ax[1].hist(draws.kappa.flatten(), bins=100, density=True, alpha=0.9)
+# ax[1].plot(x, norm.pdf(x, loc=SMM_ns.Theta_hat[1], scale=SMM_ns.se_hat[1]), lw=3)
+# ax[1].set_xlim([0, 0.06])
+# ax[1].vlines(kappa_true, 0, 110, ls='--', color='red', lw=3)
+# ax[1].vlines(SMM_ns.Theta_hat[1], 0, 110, ls='--', color='orange', lw=3)
+# ax[1].vlines(draws.kappa.flatten().mean(), 0, 110, ls='--', color='blue', lw=3)
+# ax[1].set_ylim([0, 100])
+
+# theta_draws = draws.kappatheta.flatten()/draws.kappa.flatten()
+# ax[2].hist(theta_draws, bins=100, density=True, alpha=0.9)
+# ax[2].plot(x, norm.pdf(x, loc=SMM_ns.Theta_hat[2], scale=SMM_ns.se_hat[2]), lw=3)
+# ax[2].set_xlim([0.6, 1.3])
+# ax[2].vlines(theta_true, 0, 12, ls='--', color='red', lw=3)
+# ax[2].vlines(SMM_ns.Theta_hat[2], 0, 12, ls='--', color='orange', lw=3)
+# ax[2].vlines(theta_draws.mean(), 0, 12, ls='--', color='blue', lw=3)
+# ax[2].set_ylim([0, 10])
+
+# ax[3].hist(draws.sigma_sq_V.flatten(), bins=100, density=True, alpha=0.9)
+# ax[3].plot(x, norm.pdf(x, loc=SMM_ns.Theta_hat[3], scale=SMM_ns.se_hat[3]), lw=3)
+# ax[3].set_xlim([0, 0.06])
+# ax[3].vlines(sigma_sq_V_true, 0, 120, ls='--', color='red', lw=3)
+# ax[3].vlines(SMM_ns.Theta_hat[3], 0, 120, ls='--', color='orange', lw=3)
+# ax[3].vlines(draws.sigma_sq_V.flatten().mean(), 0, 120, ls='--', color='blue', lw=3)
+# ax[3].set_ylim([0, 100])
+
+# ax[4].hist(draws.rho.flatten(), bins=100, density=True, alpha=0.9)
+# ax[4].plot(x, norm.pdf(x, loc=SMM_ns.Theta_hat[4], scale=SMM_ns.se_hat[4]), lw=3)
+# ax[4].set_xlim([-1,0])
+# ax[4].vlines(rho_true, 0, 120, ls='--', color='red', lw=3)
+# ax[4].vlines(SMM_ns.Theta_hat[4], 0, 120, ls='--', color='orange', lw=3)
+# ax[4].vlines(draws.rho.flatten().mean(), 0, 120, ls='--', color='blue', lw=3)
+# ax[4].set_ylim([0, 10])
+
+# titles = [r'$\mu$', r'$\kappa$', r'$\theta$', r'$\sigma_V^2$', r'$\rho$']
+
+# tick_fs = 16
+
+# for i, a in enumerate(ax):
+#     a.tick_params(axis='both', labelsize=tick_fs)
+#     a.set_title(titles[i], fontsize=tick_fs)
+
+
+# f.legend(fontsize=18, ncols=5, bbox_to_anchor=(0.51,-0.15), loc='lower center')
+# f.tight_layout()

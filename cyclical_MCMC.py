@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from types import SimpleNamespace
 import matplotlib.pyplot as plt
+import pickle
 
 from Gibbs import mu_step, kappatheta_kappa_step
 from Metropolis import sigma_V_step, rho_step, V_step, V_step_2blocks
@@ -238,8 +239,9 @@ def cyclical_MH(priors, init_guess_Theta, init_guess_V, Y, draws, G, Delta, prin
 #######################
 
 def save_fn(ns, filename):
-    np.savez(filename + '.npz', **ns.__dict__)
+    with open(filename + '.pkl', 'wb') as f:
+        pickle.dump(ns, f)
 
-def load_fn(filename, allow_pickle=False):
-    with np.load(filename + '.npz', allow_pickle=allow_pickle) as f:
-        return SimpleNamespace(**{k: f[k] for k in f.files})
+def load_fn(filename):
+    with open(filename + '.pkl', 'rb') as f:
+        return pickle.load(f)

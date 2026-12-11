@@ -79,7 +79,7 @@ def convergence_V(draws):
 
     return Rhat, ESS
 
-def print_conv_table(draws, burnin=0, transform=False):
+def print_conv_table(draws, transform=True):
 
     names = [k for k in draws.__dict__.keys() if ('_accepts' not in k) and (k != 'V') and ('_burnin' not in k)]
     w = max(len('Parameter'), max(len(k) for k in names))
@@ -93,18 +93,24 @@ def print_conv_table(draws, burnin=0, transform=False):
         # handle theta seperately
         if k == 'kappatheta':
             k = 'theta'
-            draws_k = draws.kappatheta[...,burnin:] / draws.kappa[...,burnin:]
+            draws_k = draws.kappatheta / draws.kappa
         else:
-            draws_k = getattr(draws, k)[...,burnin:]
+            draws_k = getattr(draws, k)
 
-        # make log-transformation of sigma_sq_V and V, and logit transformation of rho
+        # make log-transformation of sigma_sq_V and V, and arctanh transformation of rho
         if transform and k in ['sigma_sq_V', 'V']:
-            draws_k = np.log(draws_k)
-        elif transform and k == 'rho':
-            draws_k = np.log(draws_k / (1 - draws_k))
+            draws_k_transformed = np.log(draws_k)
+            Rhat, n_eff, var, B, W = Rhat_ess(draws_k_transformed)
 
-        Rhat, n_eff, var, B, W = Rhat_ess(draws_k)
+        elif transform and k == 'rho':
+            draws_k_transformed = np.arctanh(np.clip(draws_k, -1+1e-12, 1-1e-12))
+            Rhat, n_eff, var, B, W = Rhat_ess(draws_k_transformed)
+
+        else:
+            Rhat, n_eff, var, B, W = Rhat_ess(draws_k)
+
+        se = np.std(draws_k)
         lo, hi = np.percentile(draws_k, [2.5, 97.5])
         sk = skew(draws_k, axis=None)
         ku = kurtosis(draws_k, axis=None)
-        print(f"{k:<{w}}  {draws_k.mean():>{w1}.5f}  {np.sqrt(var):>{w2}.5f}  {lo:>{w3}.5f}  {hi:>{w4}.5f}  {sk:>{w5}.4f}  {ku:>{w6}.4f}  {Rhat:>{w7}.4f}  {n_eff:>{w8}.0f}  {B:>{w9}.5f}  {W:>{w10}.5f}")
+        print(f"{k:<{w}}  {draws_k.mean():>{w1}.5f}  {se:>{w2}.5f}  {lo:>{w3}.5f}  {hi:>{w4}.5f}  {sk:>{w5}.4f}  {ku:>{w6}.4f}  {Rhat:>{w7}.4f}  {n_eff:>{w8}.0f}  {B:>{w9}.5f}  {W:>{w10}.5f}")
